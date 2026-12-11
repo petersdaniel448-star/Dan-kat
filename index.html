@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Daniel & Kathrine — Wedding Invitation</title>
+<style>
+  :root {
+    --bg-color: #f6f1eb;
+    --env-color: #e5d8c8;
+    --env-flap: #dccab6;
+    --env-shadow: #cbb69e;
+    --card-bg: #fffdf9;
+    --gold: #b08d57;
+    --text-dark: #2c2623;
+    --text-muted: #6e635c;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background: radial-gradient(circle at center, #faf7f2 0%, #e8dfd3 100%);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--text-dark);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow-x: hidden;
+    padding: 20px;
+  }
+
+  #fireworksCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 999;
+  }
+
+  .hint-text {
+    font-size: 0.85rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 24px;
+    transition: opacity 0.4s ease;
+    text-align: center;
+    position: relative;
+    z-index: 10;
+  }
+
+  .stage {
+    position: relative;
+    width: 100%;
+    max-width: 400px;
+    height: 260px;
+    perspective: 1200px;
+    cursor: pointer;
+    transition: height 0.7s ease;
+    z-index: 10;
+  }
+
+  .stage.opened {
+    cursor: default;
+    height: 600px;
+  }
+
+  .envelope {
+    position: relative;
+    width: 100%;
+    height: 260px;
+    background: var(--env-color);
+    border-radius: 6px;
+    box-shadow: 0 20px 45px rgba(44, 38, 35, 0.18);
+    transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .stage.opened .envelope {
+    transform: translateY(310px);
+  }
+
+  .envelope-pocket {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    overflow: hidden;
+    border-radius: 6px;
+  }
+
+  .envelope-pocket::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top right, var(--env-shadow) 49.5%, transparent 50.5%),
+                linear-gradient(to top left, var(--env-shadow) 49.5%, transparent 50.5%);
+  }
+
+  .envelope-pocket::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 62%;
+    background: var(--env-color);
+    clip-path: polygon(0 100%, 50% 0, 100% 100%);
+    filter: drop-shadow(0 -2px 5px rgba(0,0,0,0.06));
+  }
+
+  .flap {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 150px;
+    background: var(--env-flap);
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+    transform-origin: top center;
+    transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1), z-index 0.2s;
+    z-index: 4;
+  }
+
+  .stage.opened .flap {
+    transform: rotateX(180deg);
+    z-index: 1;
+  }
+
+  .wax-seal {
+    position: absolute;
+    top: 135px;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 64px;
+    height: 64px;
+    background: radial-gradient(circle at 30% 30%, #c8a46b, #96723c);
+    border-radius: 50%;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fffdf9;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.2rem;
+    font-weight: bold;
+    letter-spacing: 1px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25), inset 0 0 0 3px rgba(255, 255, 255, 0.25);
+    transition: opacity 0.3s ease, transform 0.3s ease;
+  }
+
+  .stage:not(.opened):hover .wax-seal {
+    transform: translate(-50%, -50%) scale(1.08);
+  }
+
+  .stage.opened .wax-seal {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .card {
+    position: absolute;
+    top: 15px;
+    left: 5%;
+    width: 90%;
+    height: 225px;
+    overflow: hidden;
+    background: var(--card-bg);
+    border-radius: 4px;
+    padding: 20px;
+    text-align: center;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+    z-index: 2;
+    opacity: 0;
+    transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.25s,
+                height 0.7s ease 0.25s,
+                opacity 0.3s ease 0.2s;
+    border: 1px solid rgba(176, 141, 87, 0.25);
+  }
+
+  .stage.opened .card {
+    opacity: 1;
+    height: auto;
+    min-height: 440px;
+    padding: 30px 20px;
+    transform: translateY(-290px);
+    z-index: 6;
+    box-shadow: 0 20px 50px rgba(44, 38, 35, 0.2);
+  }
+
+  .card-inner {
+    border: 1px solid rgba(176, 141, 87, 0.45);
+    padding: 26px 16px;
+  }
+
+  .subtitle {
+    font-size: 0.7rem;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 14px;
+  }
+
+  .couple-names {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 2.4rem;
+    font-weight: normal;
+    line-height: 1.1;
+    color: var(--text-dark);
+    margin-bottom: 8px;
+  }
+
+  .ampersand {
+    font-style: italic;
+    color: var(--gold);
+    display: block;
+    font-size: 1.6rem;
+    margin: 4px 0;
+  }
+
+  .divider {
+    width: 50px;
+    height: 1px;
+    background: var(--gold);
+    margin: 18px auto;
+  }
+
+  .invite-text {
+    font-size: 0.85rem;
+    line-height: 1.6;
+    color: var(--text-muted);
+    margin-bottom: 20px;
+  }
+
+  .details-box {
+    margin-bottom: 22px;
+  }
+
+  .detail-item {
+    margin-bottom: 12px;
+  }
+
+  .detail-label {
+    font-size: 0.65rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--gold);
+    display: block;
+    margin-bottom: 3px;
+  }
+
+  .detail-value {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.25rem;
+    font-weight: bold;
+    color: var(--text-dark);
+  }
+
+  .rsvp-btn {
+    display: inline-block;
+    padding: 12px 26px;
+    background: var(--gold);
+    color: #fff;
+    text-decoration: none;
+    font-size: 0.75rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    border-radius: 2px;
+    border: none;
+    cursor: pointer;
+    transition: background 0.3s ease;
+  }
+
+  .rsvp-btn:hover {
+    background: #967441;
+  }
+
+  .rsvp-msg {
+    margin-top: 12px;
+    font-size: 0.8rem;
+    color: var(--gold);
+    font-style: italic;
+    display: none;
+  }
+</style>
+</head>
+<body>
+
+  <canvas id="fireworksCanvas"></canvas>
+
+  <p class="hint-text" id="hint">Tap the wax seal to open invitation</p>
+
+  <div class="stage" id="stage" onclick="openEnvelope()">
+    <div class="envelope">
+      <div class="flap"></div>
+      <div class="wax-seal">D &amp; K</div>
+
+      <div class="card" onclick="event.stopPropagation()">
+        <div class="card-inner">
+          <p class="subtitle">Together with their families</p>
+          <h1 class="couple-names">
+            Daniel
+            <span class="ampersand">&amp;</span>
+            Kathrine
+          </h1>
+
+          <div class="divider"></div>
+
+          <p class="invite-text">
+            Request the pleasure of your company as they celebrate their marriage
+          </p>
+
+          <div class="details-box">
+            <div class="detail-item">
+              <span class="detail-label">Date</span>
+              <span class="detail-value">Saturday, April 17th, 2027</span>
+            </div>
+
+            <div class="detail-item">
+              <span class="detail-label">Venue</span>
+              <span class="detail-value">Resto Park</span>
+            </div>
+          </div>
+
+          <button class="rsvp-btn" onclick="confirmRSVP()">Confirm Attendance</button>
+          <p class="rsvp-msg" id="rsvpMsg">Thank you! Sample RSVP received.</p>
+        </div>
+      </div>
+
+      <div class="envelope-pocket"></div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('fireworksCanvas');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+    let animationRunning = false;
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    class Particle {
+      constructor(x, y, color) {
+        this.x = x;
+        this.y = y;
+        this.color = color;
+        const angle = Math.random() * Math.PI * 2;
+        const speed = Math.random() * 6 + 2;
+        this.vx = Math.cos(angle) * speed;
+        this.vy = Math.sin(angle) * speed;
+        this.alpha = 1;
+        this.decay = Math.random() * 0.015 + 0.012;
+        this.gravity = 0.06;
+        this.size = Math.random() * 3 + 1.5;
+      }
+      update() {
+        this.vx *= 0.98;
+        this.vy *= 0.98;
+        this.vy += this.gravity;
+        this.x += this.vx;
+        this.y += this.vy;
+        this.alpha -= this.decay;
+      }
+      draw() {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, this.alpha);
+        ctx.fillStyle = this.color;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    function burstFirework(x, y) {
+      const colors = ['#d4af37', '#f7e08b', '#ffffff', '#ff9aa2', '#ffb7b2', '#e2b05e'];
+      for (let i = 0; i < 65; i++) {
+        const color = colors[Math.floor(Math.random() * colors.length)];
+        particles.push(new Particle(x, y, color));
+      }
+      if (!animationRunning) {
+        animationRunning = true;
+        animateFireworks();
+      }
+    }
+
+    function animateFireworks() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (let i = particles.length - 1; i >= 0; i--) {
+        particles[i].update();
+        particles[i].draw();
+        if (particles[i].alpha <= 0) {
+          particles.splice(i, 1);
+        }
+      }
+      if (particles.length > 0) {
+        requestAnimationFrame(animateFireworks);
+      } else {
+        animationRunning = false;
+      }
+    }
+
+    function launchCelebration() {
+      const w = canvas.width;
+      const h = canvas.height;
+      const bursts = [
+        { x: w * 0.5, y: h * 0.35, delay: 100 },
+        { x: w * 0.25, y: h * 0.25, delay: 400 },
+        { x: w * 0.75, y: h * 0.28, delay: 650 },
+        { x: w * 0.35, y: h * 0.45, delay: 950 },
+        { x: w * 0.65, y: h * 0.42, delay: 1200 },
+        { x: w * 0.5, y: h * 0.2, delay: 1500 }
+      ];
+      bursts.forEach(b => {
+        setTimeout(() => burstFirework(b.x, b.y), b.delay);
+      });
+    }
+
+    function openEnvelope() {
+      const stage = document.getElementById('stage');
+      const hint = document.getElementById('hint');
+      if (!stage.classList.contains('opened')) {
+        stage.classList.add('opened');
+        hint.style.opacity = '0';
+        launchCelebration();
+      }
+    }
+
+    function confirmRSVP() {
+      const msg = document.getElementById('rsvpMsg');
+      msg.style.display = 'block';
+      burstFirework(canvas.width * 0.5, canvas.height * 0.35);
+    }
+  </script>
+
+</body>
+</html>
